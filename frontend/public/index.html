@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 音乐生成平台</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h1>🎵 AI Music Gen</h1>
+            </div>
+            <nav class="nav">
+                <button class="nav-btn active" data-tab="generate">
+                    <span>生成音乐</span>
+                </button>
+                <button class="nav-btn" data-tab="tasks">
+                    <span>任务历史</span>
+                </button>
+                <button class="nav-btn" data-tab="settings">
+                    <span>设置</span>
+                </button>
+            </nav>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 生成音乐页面 -->
+            <section class="tab-content active" id="generate">
+                <div class="panel">
+                    <h2>生成新音乐</h2>
+                    
+                    <form id="generateForm" class="form-grid">
+                        <!-- 模式选择 -->
+                        <div class="form-section">
+                            <h3>选择模式</h3>
+                            <div class="radio-group">
+                                <label class="radio-label">
+                                    <input type="radio" name="custom" value="false" checked>
+                                    <span>灵感模式</span>
+                                    <small>根据提示词自动生成歌词</small>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="custom" value="true">
+                                    <span>自定义模式</span>
+                                    <small>使用自己的歌词生成音乐</small>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 基础参数 -->
+                        <div class="form-section">
+                            <h3>基础参数</h3>
+                            
+                            <div class="form-group">
+                                <label for="mv">选择模型</label>
+                                <select id="mv" name="mv" required>
+                                    <option value="chirp-v4">chirp-v4 (推荐)</option>
+                                    <option value="chirp-v3-0">chirp-v3-0</option>
+                                    <option value="chirp-v3-5">chirp-v3-5</option>
+                                    <option value="chirp-v4-5">chirp-v4-5</option>
+                                    <option value="chirp-v5">chirp-v5</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" id="instrumental" name="instrumental" value="true">
+                                    生成纯音乐
+                                </label>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="vocalGender">音色性别</label>
+                                <select id="vocalGender" name="vocalGender">
+                                    <option value="">默认</option>
+                                    <option value="Male">男性</option>
+                                    <option value="Female">女性</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 灵感模式 -->
+                        <div class="form-section" id="inspirationMode">
+                            <h3>灵感模式提示词</h3>
+                            
+                            <div class="form-group">
+                                <label for="gptPrompt">请输入音乐提示词</label>
+                                <textarea id="gptPrompt" name="gptPrompt" rows="5" 
+                                    placeholder="例如：温暖的爵士乐，舒缓的钢琴声，背景是城市夜景..."></textarea>
+                                <small>会根据此提示词自动生成歌词</small>
+                            </div>
+                        </div>
+
+                        <!-- 自定义模式 -->
+                        <div class="form-section" id="customMode" style="display: none;">
+                            <h3>自定义歌词</h3>
+                            
+                            <div class="form-group">
+                                <label for="title">歌曲标题</label>
+                                <input type="text" id="title" name="title" 
+                                    placeholder="输入歌曲标题">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="lyrics">歌词（支持 [Verse], [Chorus], [Bridge] 等标签）</label>
+                                <textarea id="lyrics" name="lyrics" rows="8" 
+                                    placeholder="[Verse]&#10;歌词内容&#10;&#10;[Chorus]&#10;副歌内容"></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="tags">风格标签</label>
+                                <input type="text" id="tags" name="tags" 
+                                    placeholder="例如：pop, jazz, electronic (最多200字符)">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="negativeTags">不希望的风格标签</label>
+                                <input type="text" id="negativeTags" name="negativeTags" 
+                                    placeholder="例如：太吵, 太柔和">
+                            </div>
+
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" id="autoLyrics" name="autoLyrics" value="true">
+                                    自动生成歌词 (根据输入的歌词进行二次创作)
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 高级参数 -->
+                        <div class="form-section">
+                            <h3>高级参数</h3>
+                            
+                            <div class="form-group">
+                                <label for="styleWeight">音频风格权重: <span id="styleWeightValue">0.5</span></label>
+                                <input type="range" id="styleWeight" name="styleWeight" 
+                                    min="0" max="1" step="0.1" value="0.5">
+                                <small>0 = 低，1 = 高</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="weirdness">音频奇妙度权重: <span id="weirdnessValue">0.5</span></label>
+                                <input type="range" id="weirdness" name="weirdness" 
+                                    min="0" max="1" step="0.1" value="0.5">
+                                <small>0 = 普通，1 = 奇特</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" id="isStorage" name="isStorage" value="true" checked>
+                                    转存至本地存储
+                                </label>
+                                <small>未选中则返回官方源地址</small>
+                            </div>
+                        </div>
+
+                        <!-- 提交按钮 -->
+                        <div class="form-section">
+                            <button type="submit" class="btn btn-primary btn-large">
+                                <span id="submitBtnText">生成音乐</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 结果显示 -->
+                <div class="panel" id="resultPanel" style="display: none;">
+                    <h2>生成结果</h2>
+                    <div id="resultContent"></div>
+                </div>
+            </section>
+
+            <!-- 任务历史页面 -->
+            <section class="tab-content" id="tasks">
+                <div class="panel">
+                    <h2>任务历史</h2>
+                    <div class="tasks-list" id="tasksList">
+                        <p class="loading">加载中...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 设置页面 -->
+            <section class="tab-content" id="settings">
+                <div class="panel">
+                    <h2>设置</h2>
+                    <div class="form-group">
+                        <label for="apiKey">TTAPI Key (存储在浏览器本地)</label>
+                        <input type="password" id="apiKey" placeholder="输入你的 TTAPI Key">
+                        <button class="btn btn-small" onclick="saveApiKey()">保存</button>
+                    </div>
+                    <p class="info" style="margin-top: 20px;">
+                        ℹ️ 你的 API Key 将被存储在浏览器本地存储中，不会发送到后端服务器。
+                    </p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 加载动画 -->
+    <div id="loadingModal" class="loading-modal" style="display: none;">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p id="loadingText">正在生成音乐...</p>
+            <p id="progressText" style="font-size: 14px; margin-top: 10px;"></p>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
